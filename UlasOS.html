@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>UlasOS Desktop v4.1</title>
+    <style>
+        body { 
+            background-color: #1a1a1a; 
+            font-family: 'Segoe UI', sans-serif; 
+            margin: 0; padding: 0; 
+            overflow: hidden; 
+            user-select: none; 
+        }
+        #desktop { 
+            width: 100vw; height: 95vh; 
+            position: relative; 
+            padding: 20px; 
+            box-sizing: border-box; 
+        }
+        .icon { 
+            width: 80px; 
+            text-align: center; 
+            color: white; 
+            cursor: move; 
+            font-size: 13px; 
+            font-weight: bold; 
+            text-shadow: 1px 1px 3px #000; 
+            position: absolute; 
+            z-index: 5; 
+        }
+        .icon-img { 
+            width: 50px; height: 50px; 
+            background-color: #2f3542; 
+            border: 2px solid #ff0000; 
+            border-radius: 8px; 
+            margin: 0 auto 5px auto; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 24px; 
+            box-shadow: 3px 3px 5px rgba(0,0,0,0.5); 
+            pointer-events: none; 
+        }
+        .window { 
+            width: 480px; height: 320px; 
+            background-color: #f0f0f0; 
+            border: 3px solid #fff; 
+            position: absolute; 
+            box-shadow: 10px 10px 25px rgba(0,0,0,0.6); 
+            display: none; 
+            flex-direction: column; 
+            border-radius: 6px; 
+            overflow: hidden; 
+            z-index: 10; 
+        }
+        .window-header { 
+            background-color: #000080; 
+            color: white; 
+            padding: 8px 12px; 
+            font-weight: bold; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-size: 14px; 
+            cursor: move; 
+        }
+        .close-btn { 
+            background-color: #ff0000; 
+            color: white; 
+            border: 2px solid #fff; 
+            padding: 2px 10px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            border-radius: 4px; 
+        }
+        .window-content { 
+            padding: 15px; 
+            color: #000; 
+            font-size: 14px; 
+            line-height: 1.6; 
+            background-color: #fff; 
+            flex-grow: 1; 
+        }
+        .window-content textarea { 
+            width: 100%; height: 95%; 
+            border: 1px solid #ccc; 
+            padding: 10px; 
+            box-sizing: border-box; 
+            font-family: monospace; 
+            resize: none; 
+            font-size: 14px; 
+            outline: none; 
+        }
+        #start-menu { 
+            width: 280px; height: 350px; 
+            background-color: #f0f0f0; 
+            border: 3px solid #fff; 
+            position: absolute; 
+            bottom: 5vh; left: 15px; 
+            box-shadow: 5px -5px 20px rgba(0,0,0,0.5); 
+            display: none; 
+            flex-direction: column; 
+            border-radius: 6px 6px 0 0; 
+            z-index: 100; 
+            overflow: hidden; 
+        }
+        .start-header { 
+            background-color: #000080; 
+            color: white; 
+            padding: 15px; 
+            font-weight: bold; 
+            font-size: 16px; 
+            text-align: center; 
+        }
+        .start-item { 
+            padding: 12px 20px; 
+            color: black; 
+            font-weight: bold; 
+            cursor: pointer; 
+            font-size: 14px; 
+            border-bottom: 1px solid #dcdcdc; 
+        }
+        .start-item:hover { 
+            background-color: #000080; 
+            color: white; 
+        }
+        #taskbar { 
+            width: 100vw; height: 5vh; 
+            background-color: #c0c0c0; 
+            border-top: 3px solid #fff; 
+            position: absolute; 
+            bottom: 0; 
+            display: flex; 
+            align-items: center; 
+            box-shadow: 0 -3px 10px rgba(0,0,0,0.2); 
+            z-index: 1000; 
+        }
+        #start-button { 
+            background-color: #ff0000; 
+            color: #fff; 
+            font-weight: bold; 
+            padding: 6px 20px; 
+            margin-left: 15px; 
+            border: 2px solid #fff; 
+            cursor: pointer; 
+            font-size: 14px; 
+        }
+        #shutdown-screen { 
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100vw; height: 100vh; 
+            background-color: #000080; 
+            color: white; 
+            z-index: 99999; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 26px; 
+            font-weight: bold; 
+        }
+        .spinner { 
+            border: 4px solid rgba(255,255,255,0.3); 
+            width: 50px; height: 50px; 
+            border-radius: 50%; 
+            border-left-color: #fff; 
+            animation: spin 1s linear infinite; 
+            margin-top: 20px; 
+        }
+        @keyframes spin { 
+            0% { transform: rotate(0deg); } 
+            100% { transform: rotate(360deg); } 
+        }
+    </style>
+</head>
+<body>
+    <div id="desktop" onclick="masaustuTikla(event)">
+        
+        <div id="icon-tg" class="icon" style="top: 20px; left: 20px;" onmousedown="simgeSurukle(event, 'icon-tg', 'tg-window')">
+            <div class="icon-img">💾</div>
+            <span>Tecno Global</span>
+        </div>
+        <div id="icon-nd" class="icon" style="top: 120px; left: 20px;" onmousedown="simgeSurukle(event, 'icon-nd', 'nd-window')">
+            <div class="icon-img">📝</div>
+            <span>Not Defteri</span>
+        </div>
+
+        <div id="tg-window" class="window" style="top: 100px; left: 200px;" onmousedown="pencereyiOneGetir(this)">
+            <div class="window-header" onmousedown="suruklemeyiBaslat(event, 'tg-window')">
+                <span>Tecno Global - Merkez Üssü</span>
+                <button class="close-btn" onclick="ulasPencereKapat('tg-window', event)">X</button>
+            </div>
+            <div class="window-content">
+                <strong>[+] Şirket Durumu:</strong> ULAS TECH LABS Başarılı!<br>
+                <strong>[+] Ana Sunucu:</strong> Sakin Geliştirme Aktif.<br>
+                <strong>[+] Konum:</strong> Dikili / İzmir Laboratuvarı.
+            </div>
+        </div>
+
+        <div id="nd-window" class="window" style="top: 150px; left: 400px;" onmousedown="pencereyiOneGetir(this)">
+            <div class="window-header" onmousedown="suruklemeyiBaslat(event, 'nd-window')">
+                <span>UlasOS - Not Defteri v1.0</span>
+                <button class="close-btn" onclick="ulasPencereKapat('nd-window', event)">X</button>
+            </div>
+            <div class="window-content">
+                <textarea placeholder="Siber planlarini buraya yaz..."></textarea>
+            </div>
+        </div>
+
+        <div id="start-menu">
+            <div class="start-header">ULAS TECH LABS v4.1</div>
+            <div class="start-item" onclick="ulasPencereAc('nd-window', event)">📝 Not Defteri Aç</div>
+            <div class="start-item" onclick="ulasPencereAc('tg-window', event)">💾 Tecno Global Merkez</div>
+            <div class="start-item" onclick="ulasSistemiKapat()">💻 Sistemi Kapat</div>
+        </div>
+    </div>
+
+    <div id="shutdown-screen">
+        <div id="shutdown-text">UlasOS Sistemi Kapatılıyor...</div>
+        <div class="spinner"></div>
+    </div>
+
+    <div id="taskbar">
+        <button id="start-button" onclick="baslatMenuTetikle(event)">BAŞLAT</button>
+    </div>
+
+    <script>
+        let aktifZIndex = 10;
+        let simgeSurukleniyorMu = false;
+
+        function ulasPencereAc(pencereId, e) {
+            if(e) e.stopPropagation();
+            let win = document.getElementById(pencereId);
+            win.style.display = 'flex';
+            pencereyiOneGetir(win);
+            document.getElementById('start-menu').style.display = 'none';
+        }
+
+        function ulasPencereKapat(pencereId, e) {
+            e.stopPropagation();
+            document.getElementById(pencereId).style.display = 'none';
+        }
+
+        function baslatMenuTetikle(e) {
+            e.stopPropagation();
+            let menu = document.getElementById('start-menu');
+            if (menu.style.display === 'flex') {
+                menu.style.display = 'none';
+            } else {
+                menu.style.display = 'flex';
+            }
+        }
+
+        function masaustuTikla(e) {
+            document.getElementById('start-menu').style.display = 'none';
+        }
+
+        function pencereyiOneGetir(pencereElemani) {
+            aktifZIndex++;
+            pencereElemani.style.zIndex = aktifZIndex;
+        }
+
+        function ulasSistemiKapat() {
+            document.getElementById('start-menu').style.display = 'none';
+            let screen = document.getElementById('shutdown-screen');
+            screen.style.display = 'flex';
+            setTimeout(() => {
+                window.open('', '_self', ''); 
+                window.close();
+            }, 2500);
+        }
+
+        function simgeSurukle(e, icondId, pencereId) {
+            e.stopPropagation();
+            e.preventDefault();
+            let icon = document.getElementById(icondId);
+            let ilkX = e.clientX;
+            let ilkY = e.clientY;
+            let ilkSol = icon.offsetLeft;
+            let ilkUst = icon.offsetTop;
+            simgeSurukleniyorMu = false;
+            
+            document.onmousemove = function(e) {
+                simgeSurukleniyorMu = true;
+                let farkX = e.clientX - ilkX;
+                let farkY = e.clientY - ilkY;
+                icon.style.left = (ilkSol + farkX) + 'px';
+                icon.style.top = (ilkUst + farkY) + 'px';
+            };
+            document.onmouseup = function() {
+        document.onmousemove = null;
+        document.onmouseup = null;
+        if (!simgeSurukleniyorMu) {
+            ulasPencereAc(pencereId, e);
+        }
+    };
+}
+
+function suruklemeyiBaslat(e, pencereId) {
+    if(e.target.classList.contains('close-btn')) return;
+    e.stopPropagation();
+    e.preventDefault();
+    let win = document.getElementById(pencereId);
+    pencereyiOneGetir(win);
+    let ilkX = e.clientX;
+    let ilkY = e.clientY;
+    let ilkSol = win.offsetLeft;
+    let ilkUst = win.offsetTop;
+    
+    document.onmousemove = function(e) {
+        let farkX = e.clientX - ilkX;
+        let farkY = e.clientY - ilkY;
+        win.style.left = (ilkSol + farkX) + 'px';
+        win.style.top = (ilkUst + farkY) + 'px';
+    };
+    document.onmouseup = function() {
+        document.onmousemove = null;
+        document.onmouseup = null;
+    };
+}
+</script>
+</body>
+</html>
+<!-- UlasOS Hakiki Yeniden Başlatma Motor Enjeksiyonu -->
+<script>
+    // Başlat Menüsündeki 'Yeniden Başlat' Butonuna Bağlanan Kutsal Çekirdek Kodu
+    function ulasSistemiYenidenBaslat() {
+        document.getElementById('start-menu').style.display = 'none';
+        let screen = document.getElementById('shutdown-screen');
+        let text = document.getElementById('shutdown-text');
+        
+        // Ekranı Windows Mavisine Karart ve Yazıyı Değiştir!
+        text.innerText = "UlasOS Yeniden Başlatılıyor...";
+        screen.style.display = 'flex';
+        
+        // Tam 1.5 saniye (Anlık refleks) sonra sistemi tertemiz yeniden canlandır!
+        setTimeout(() => {
+            // Sayfayı hiçbir tuşa basmadan otomatik olarak sıfırdan yeniden yükleyen hacker tetiği:
+            window.location.reload();
+        }, 1500);
+    }
+</script>
+<script>
+    // Simgeleri Masaüstünde Özgürce Gezdiren Donanım Sürücü Motoru
+    function simgeSurukle(e, icondId, pencereId) {
+        e.stopPropagation();
+        e.preventDefault();
+        let icon = document.getElementById(icondId);
+        let ilkX = e.clientX;
+        let ilkY = e.clientY;
+        let ilkSol = icon.offsetLeft;
+        let ilkUst = icon.offsetTop;
+        simgeSurukleniyorMu = false;
+        
+        document.onmousemove = function(e) {
+            simgeSurukleniyorMu = true;
+            let farkX = e.clientX - ilkX;
+            let farkY = e.clientY - ilkY;
+            icon.style.left = (ilkSol + farkX) + 'px';
+            icon.style.top = (ilkUst + farkY) + 'px';
+        };
+        document.onmouseup = function() {
+            document.onmousemove = null;
+            document.onmouseup = null;
+            if (!simgeSurukleniyorMu) {
+                ulasPencereAc(pencereId, e);
+            }
+        };
+    }
+
+    // Pencereleri Üst Lacivert Çubuğundan Tutup Uçuran Hareket Motoru
+    function suruklemeyiBaslat(e, pencereId) {
+        if(e.target.classList.contains('close-btn')) return;
+        e.stopPropagation();
+        e.preventDefault();
+        let win = document.getElementById(pencereId);
+        pencereyiOneGetir(win);
+        let ilkX = e.clientX;
+        let ilkY = e.clientY;
+        let ilkSol = win.offsetLeft;
+        let ilkUst = win.offsetTop;
+        
+        document.onmousemove = function(e) {
+            let farkX = e.clientX - ilkX;
+            let farkY = e.clientY - ilkY;
+            win.style.left = (ilkSol + farkX) + 'px';
+            win.style.top = (ilkUst + farkY) + 'px';
+        };
+        document.onmouseup = function() {
+            document.onmousemove = null;
+            document.onmouseup = null;
+        };
+    }
+</script>
+</body>
+</html>
+<!-- UlasOS Canlı Saat ve Tarih Motor Enjeksiyonu -->
+<style>
+    /* Görev Çubuğunun En Sağ Köşesine Oturan Siber Saat Tasarımı */
+    #ulas-saat-alani {
+        position: absolute;
+        right: 15px;
+        color: #000000;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-size: 13px;
+        font-weight: bold;
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        line-height: 1.2;
+    }
+</style>
+
+<script>
+    // Görev Çubuğunun İçine Saat Bölmesini Canlı Canlı Yerleştiren Siber Kod
+    let taskbar = document.getElementById('taskbar');
+    let saatBolmesi = document.createElement('div');
+    saatBolmesi.id = 'ulas-saat-alani';
+    taskbar.appendChild(saatBolmesi);
+
+    // Her Saniye Zamanı Güncelleyen Çekirdek Saat Motoru
+    function ulasSaatiGuncelle() {
+        let simdi = new Date();
+        let saat = String(simdi.getHours()).padStart(2, '0');
+        let dakika = String(simdi.getMinutes()).padStart(2, '0');
+        let saniye = String(simdi.getSeconds()).padStart(2, '0');
+        
+        let gun = String(simdi.getDate()).padStart(2, '0');
+        let ay = String(simdi.getMonth() + 1).padStart(2, '0');
+        let yil = simdi.getFullYear();
+
+        // Üst satırda saat, alt satırda tarih akacak!
+        saatBolmesi.innerHTML = saat + ":" + dakika + ":" + saniye + "<br>" + gun + "." + ay + "." + yil;
+    }
+
+    // Zamanı milisaniyede bir kamçıla!
+    setInterval(ulasSaatiGuncelle, 1000);
+    ulasSaatiGuncelle(); // Sistem uyanırken ilk tetikleme!
+</script>
+<!-- 💻 UlasOS Kernel CMD Terminal Motor Enjeksiyonu -->
+<script>
+    // Masaüstüne UlasCMD Simgesini ve Penceresini Sakin Kafayla Ekleyen Çekirdek Kod
+    let ulasMasaustu = document.getElementById('desktop');
+    let startMenu = document.getElementById('start-menu');
+
+    // 1. BAŞLAT MENÜSÜNÜN İÇİNE CMD AÇMA BUTONUNU YERLEŞTİR
+    let yeniButon = document.createElement('div');
+    yeniButon.className = 'start-item';
+    yeniButon.innerHTML = '💻 UlasCMD Aç';
+    yeniButon.onclick = function(event) { ulasPencereAc('cmd-window', event); };
+    startMenu.insertBefore(yeniButon, startMenu.firstChild);
+
+    // 2. MASAÜSTÜNE 3. SİMGE OLARAK UlasCMD İKONUNU ÇAK
+    let yeniSimge = document.createElement('div');
+    yeniSimge.id = 'icon-cmd';
+    yeniSimge.className = 'icon';
+    yeniSimge.style.top = '220px';
+    yeniSimge.style.left = '20px';
+    yeniSimge.innerHTML = '<div class="icon-img" style="background-color:#2f3542; border:2px solid #ff0000;">💻</div><span>UlasCMD</span>';
+    yeniSimge.onmousedown = function(event) { simgeSurukle(event, 'icon-cmd', 'cmd-window'); };
+    ulasMasaustu.appendChild(yeniSimge);
+
+    // 3. MASAÜSTÜNÜN İÇİNE O SİMSİYAH YEŞİL YAZILI CMD PENCERESİNİ ENJEKTE ET
+    let yeniPencere = document.createElement('div');
+    yeniPencere.id = 'cmd-window';
+    yeniPencere.className = 'window';
+    yeniPencere.style.top = '140px';
+    yeniPencere.style.left = '380px';
+    yeniPencere.onmousedown = function() { pencereyiOneGetir(this); };
+    yeniPencere.innerHTML = `
+        <div class="window-header" onmousedown="suruklemeyiBaslat(event, 'cmd-window')">
+            <span>UlasOS - Kernel CMD Terminal v5.0</span>
+            <button class="close-btn" onclick="ulasPencereKapat('cmd-window', event)">X</button>
+        </div>
+        <div class="cmd-content" onclick="document.getElementById('cmd-user-input').focus()">
+            <div id="cmd-history">
+                <div class="cmd-line">[+] UlasOS Kernel Terminal Yuklendi.</div>
+                <div class="cmd-line">[+] Yardim almak icin 'help' veya 'yardim' yazin.</div>
+                <div class="cmd-line">--------------------------------------------------</div>
+            </div>
+            <div class="cmd-input-container">
+                <span class="cmd-prompt">UlasOS:\\></span>
+                <input type="text" id="cmd-user-input" class="cmd-input" autofocus onkeydown="ulasCmdKomutCalistir(event)">
+            </div>
+        </div>
+    `;
+    ulasMasaustu.appendChild(yeniPencere);
+
+    // 4. KUTSAL HACKER CMD KOMUT KONTROL MERKEZİ MOTORU
+    function ulasCmdKomutCalistir(e) {
+        if (e.key === 'Enter') {
+            let inputField = document.getElementById('cmd-user-input');
+            let komut = inputField.value.trim().toLowerCase();
+            let history = document.getElementById('cmd-history');
+            if (komut === '') return;
+
+            history.innerHTML += '<div class="cmd-line"><span style="color:#fff">UlasOS:\\&gt;</span> ' + inputField.value + '</div>';
+
+            if (komut === 'help' || komut === 'yardim') {
+                history.innerHTML += `
+                    <div class="cmd-line" style="color:#00d2d3">-> Kullanilabilir UlasOS Komutlari:</div>
+                    <div class="cmd-line">   * ulas      : Kurucu ortağın siber sicil kaydını açar.</div>
+                    <div class="cmd-line">   * holding   : ULAS TECH LABS laboratuvar verilerini çeker.</div>
+                    <div class="cmd-line">   * temizle   : Konsol ekranındaki tüm yazıları sıfırlar.</div>
+                    <div class="cmd-line">   * kapat     : İşletim sistemini güvenli moda alıp kapatır.</div>`;
+            } else if (komut === 'ulas') {
+                history.innerHTML += '<div class="cmd-line" style="color:#ff9f43">[+] SİCİL: Ulaş - Siber Altyapı Mimarı ve ULAS TECH LABS Tek Kurucusu!</div>';
+            } else if (komut === 'holding') {
+                history.innerHTML += `
+                    <div class="cmd-line" style="color:#10ac84">[+] HOLDİNG: ULAS TECH LABS Anonim Şirketi</div>
+                    <div class="cmd-line" style="color:#10ac84">[+] STATUS : Aktif - Sakin Geliştirme Modu %100 Başarılı!</div>
+                    <div class="cmd-line" style="color:#10ac84">[+] LAB    : Dikili / İzmir Siber Merkez Laboratuvarı</div>`;
+            } else if (komut === 'temizle' || komut === 'cls') {
+                history.innerHTML = '';
+            } else if (komut === 'kapat' || komut === 'exit') {
+                history.innerHTML += '<div class="cmd-line" style="color:#ff5252">[-] Sistem Kapatma Tetiklendi...</div>';
+                setTimeout(() => ulasSistemiKapat(), 1000);
+            } else {
+                history.innerHTML += '<div class="cmd-line" style="color:#ff5252">[-] HATA: \'' + komut + '\' tanınmayan siber bir komuttur. \'help\' yazın.</div>';
+            }
+            inputField.value = '';
+            let contentArea = document.querySelector('.cmd-content');
+            contentArea.scrollTop = contentArea.scrollHeight;
+        }
+    }
+</script>
+<!-- UlasOS Siber Kilit Ekranı ve Parola Güvenlik Motor Enjeksiyonu -->
+<style>
+    /* Masaüstünün Önünü Tamamen Kapatan Karizmatik Kilit Ekranı Tasarımı */
+    #ulas-lock-screen {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100vw; height: 100vh;
+        background-color: #0b0f19; /* Uzay Siyahı Koruma Rengi */
+        color: #ff3838;
+        z-index: 999999; /* Her şeyin en önünde duracak! */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+    .lock-title { font-size: 32px; font-weight: bold; text-shadow: 0 0 15px #ff3838; margin-bottom: 5px; }
+    .lock-subtitle { color: #888; font-size: 14px; margin-bottom: 30px; font-weight: bold; }
+    .lock-input { 
+        background-color: #1c2434; 
+        border: 2px solid #ff3838; 
+        color: #fff; 
+        padding: 12px 20px; 
+        font-size: 16px; 
+        border-radius: 6px; 
+        text-align: center; 
+        outline: none; 
+        width: 240px;
+        font-weight: bold;
+        box-shadow: 0 0 10px rgba(255, 56, 56, 0.3);
+    }
+    .lock-error { color: #ff3838; font-size: 14px; margin-top: 15px; font-weight: bold; display: none; }
+</style>
+
+<!-- KİLİT EKRANI GÖRSEL KATMANI -->
+<div id="ulas-lock-screen">
+    <div class="lock-title">ULAS TECH LABS</div>
+    <div class="lock-subtitle">[!] UlasOS v5.5 - SISTEM GÜVENLİ MODDA KİLİTLENDİ</div>
+    <input type="password" id="ulas-pass-input" class="lock-input" placeholder="Siber Parolayı Girin..." onkeydown="ulasSistemKilidiniAc(event)" autofocus>
+    <div id="lock-error-msg" class="lock-error">[-] HATA: GEÇERSİZ PAROLA! ERİŞİM REDDEDİLDİ!</div>
+</div>
+
+<script>
+    // Parola Sürücü Kontrol Motoru (İşte şifrenin belirlendiği yer Ulaş!)
+    function ulasSistemKilidiniAc(e) {
+        if (e.key === 'Enter') {
+            let inputField = document.getElementById('ulas-pass-input');
+            let errorMsg = document.getElementById('lock-error-msg');
+            let parola = inputField.value.trim();
+
+            // SENİN KUTSAL ŞİFREN BURASI KANKA: İSTERSEN DEĞİŞTİREBİLİRSİN!
+            if (parola === 'ulas' || parola === '1234') {
+                // Şifre doğruysa kilit ekranını şak diye yok et, masaüstünü fırlat!
+                document.getElementById('ulas-lock-screen').style.display = 'none';
+                // Masaüstündeki CMD kutusuna odaklan
+                if(document.getElementById('cmd-user-input')) {
+                    setTimeout(() => document.getElementById('cmd-user-input').focus(), 100);
+                }
+            } else {
+                // Şifre yanlışsa kırmızı arıza uyarısını yak!
+                errorMsg.style.display = 'block';
+                inputField.value = '';
+                // Giriş kutusunu siber kırmızıyla titret
+                inputField.style.borderColor = '#ff0000';
+                inputField.style.boxShadow = '0 0 20px #ff0000';
+            }
+        }
+    }
+</script>
+<!-- 🗕 UlasOS Pencereleri Alta Küçültme ve Başlık Sabitleme Motor Enjeksiyonu -->
+<style>
+    /* Pencerelerin sağ üst köşesine turuncu eksi butonunu çakan siber tasarım */
+    .header-buttons { display: flex; gap: 5px; position: absolute; right: 10px; top: 6px; }
+    .min-btn { background-color: #ff9f43; color: white; border: 2px solid #fff; padding: 1px 7px; font-weight: bold; cursor: pointer; border-radius: 4px; font-size: 12px; }
+    
+    /* Başlat menüsünün içindeki öğeleri başlığın altına hapseden kutsal bölme */
+    .start-items-container { display: flex; flex-direction: column; overflow-y: auto; flex-grow: 1; }
+</style>
+
+<script>
+    // 1. BAŞLAT MENÜSÜ BAŞLIĞINI EN TEPEYE SABİTLEME MOTORU
+    let smenu = document.getElementById('start-menu');
+    if (smenu) {
+        // Eski çorba düzeni temizle, başlığı en tepeye çivile!
+        let sHeader = smenu.querySelector('.start-header');
+        let itemsContainer = document.createElement('div');
+        itemsContainer.className = 'start-items-container';
+        
+        // Tüm butonları başlığın altındaki güvenli bölmeye taşı!
+        let items = smenu.querySelectorAll('.start-item');
+        items.forEach(item => { itemsContainer.appendChild(item); });
+        
+        smenu.innerHTML = '';
+        smenu.appendChild(sHeader); // Başlık en başta çakılı kaldı!
+        smenu.appendChild(itemsContainer);
+    }
+
+    // 2. TÜM PENCERELERİN SAĞ ÜSTÜNE ALTA KÜÇÜLTME (-) BUTONLARINI ÇAKAN MOTOR
+    let tumPencereler = document.querySelectorAll('.window');
+    tumPencereler.forEach(win => {
+        let header = win.querySelector('.window-header');
+        let closeBtn = win.querySelector('.close-btn');
+        
+        // Eğer zaten buton grubu yoksa sıfırdan jilet gibi yerleştir!
+        if (header && closeBtn && !win.querySelector('.header-buttons')) {
+            let btnGroup = document.createElement('div');
+            btnGroup.className = 'header-buttons';
+            
+            let minBtn = document.createElement('button');
+            minBtn.className = 'min-btn';
+            minBtn.innerText = '-';
+            // Eksiye basınca pencereyi küt diye alta gizleyen siber tetik:
+            minBtn.onclick = function(event) { ulasPencereKapat(win.id, event); };
+            
+            btnGroup.appendChild(minBtn);
+            btnGroup.appendChild(closeBtn);
+            header.appendChild(btnGroup);
+        }
+    });
+
+    // Sürükleme motorunun çökmesini engelleyen güvenlik kalkanı bypassı
+    let eskiSurukle = suruklemeyiBaslat;
+    suruklemeyiBaslat = function(e, pencereId) {
+        if(e.target.classList.contains('min-btn')) return;
+        eskiSurukle(e, pencereId);
+    };
+</script>
+<!-- 📥 UlasOS Görev Çubuğu Sabitleme ve Pencere Yönetim Motor Enjeksiyonu -->
+<style>
+    /* Görev çubuğunun içinde butonların jilet gibi dizilmesi için özel alan */
+    #taskbar-windows-container {
+        display: flex;
+        gap: 8px;
+        margin-left: 20px;
+        height: 100%;
+        align-items: center;
+    }
+    /* Alta küçültülen pencerelerin görev çubuğundaki o şanlı buton tasarımı */
+    .taskbar-win-btn {
+        background-color: #f0f0f0;
+        color: #000;
+        border: 2px solid #fff;
+        border-radius: 4px;
+        font-weight: bold;
+        padding: 4px 12px;
+        font-size: 13px;
+        cursor: pointer;
+        box-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .taskbar-win-btn:hover {
+        background-color: #000080;
+        color: white;
+    }
+</style>
+
+<script>
+    // 1. GÖREV ÇUBUĞUNUN İÇİNE PENCERE BUTONLARINI DİZECEK ALANI YARAT
+    let ulasTaskbar = document.getElementById('taskbar');
+    let ulasSaat = document.getElementById('ulas-saat-alani');
+    let winContainer = document.createElement('div');
+    winContainer.id = 'taskbar-windows-container';
+    
+    // Saat alanının soluna, başlat butonunun sağına yerleştir
+    if (ulasTaskbar && ulasSaat) {
+        ulasTaskbar.insertBefore(winContainer, ulasSaat);
+    }
+
+    // 2. ESKİ PENCERE AÇMA VE KAPATMA FONKSİYONLARINI ASIL MOTORLA BİRLEŞTİR
+    let eskiUlasPencereAc = ulasPencereAc;
+    ulasPencereAc = function(pencereId, e) {
+        eskiUlasPencereAc(pencereId, e);
+        ulasTaskbarButonlariniGuncelle();
+    };
+
+    let ulasPencereKapatGercek = ulasPencereKapat;
+    ulasPencereKapat = function(pencereId, e) {
+        if(e) e.stopPropagation();
+        let win = document.getElementById(pencereId);
+        if (win) { win.style.display = 'none'; }
+        ulasTaskbarButonlariniGuncelle();
+    };
+
+    // 3. PENCERELER ALTA ALINDIĞINDA BUTONLARI CANLI CANLI DİZEN GÖREV ÇUBUĞU SÜRÜCÜSÜ
+    function ulasTaskbarButonlariniGuncelle() {
+        winContainer.innerHTML = ''; // Eski butonları temizle
+        let pencereler = document.querySelectorAll('.window');
+        
+        pencereler.forEach(win => {
+            // Eğer pencere gizliyse (alta küçültüldüyse) aşağıda butonunu yarat!
+            if (win.style.display === 'none' || win.style.display === '') {
+                // Sadece açık olan ama alta küçültülen pencereler için buton bas
+                // (Eğer pencere hiç açılmadıysa buton basmaz, açılıp alta küçültülünce basar!)
+                let headerText = win.querySelector('.window-header span').innerText;
+                let btn = document.createElement('button');
+                btn.className = 'taskbar-win-btn';
+                
+                // Pencerenin türüne göre ikon ata Ulaş!
+                let ikon = '🗔';
+                if(win.id === 'cmd-window') ikon = '💻';
+                if(win.id === 'nd-window') ikon = '📝';
+                if(win.id === 'tg-window') ikon = '💾';
+                
+                btn.innerHTML = ikon + " " + headerText.split(' - ')[0];
+                
+                // Butona tıklandığında pencereyi mermi gibi ekrana geri fırlatan siber tetik!
+                btn.onclick = function(e) {
+                    win.style.display = 'flex';
+                    pencereyiOneGetir(win);
+                    btn.remove(); // Ekrana gelince butonu aşağıdan sil
+                };
+                
+                winContainer.appendChild(btn);
+            }
+        });
+    }
+
+    // Alta alma eksi butonunun tetikleyicisini bu yeni motorla mühürle
+    document.querySelectorAll('.window').forEach(win => {
+        let minBtn = win.querySelector('.min-btn');
+        if (minBtn) {
+            minBtn.onclick = function(event) {
+                ulasPencereKapat(win.id, event);
+            };
+        }
+    });
+</script>
+<!-- 📌 UlasOS Başlat Menüsü Sağ Tık Sabitleme (Pin) ve Dinamik Görev Çubuğu Motor Enjeksiyonu -->
+<style>
+    /* Sağ tık yapınca açılacak olan o karizmatik Windows siber menü tasarımı */
+    #ulas-context-menu {
+        position: fixed;
+        display: none;
+        background-color: #f0f0f0;
+        border: 2px solid #fff;
+        box-shadow: 3px 3px 10px rgba(0,0,0,0.4);
+        z-index: 9999999;
+        border-radius: 4px;
+        overflow: hidden;
+        font-family: 'Segoe UI', sans-serif;
+    }
+    .context-item {
+        padding: 8px 15px;
+        color: #000;
+        font-weight: bold;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .context-item:hover {
+        background-color: #000080;
+        color: white;
+    }
+</style>
+
+<!-- SAĞ TIK KONTROLLERİ İÇİN GİZLİ SİBER MENÜ ELEMANI -->
+<div id="ulas-context-menu">
+    <div class="context-item" id="ctx-action-btn" onclick="ulasGorevCubugunaSabitlemeTetikle()">📌 Görev Çubuğuna Sabitle</div>
+</div>
+
+<script>
+    // 1. SABİTLENEN UYGULAMALARIN HAFIZA LİSTESİ VE SAĞ TIK KONTROL DEĞİŞKENLERİ
+    let sabitlenenUygulamalar = [];
+    let sagTiklananUygulamaId = null;
+    let sagTiklananUygulamaAd = '';
+
+    // Masaüstüne sağ tık menüsünü dinleyecek alanı ve başlat öğelerini bağla
+    let contextMenu = document.getElementById('ulas-context-menu');
+    
+    // Başlat menüsündeki tüm öğelere siber sağ tık motorunu enjekte et!
+    document.querySelectorAll('.start-item').forEach(item => {
+        item.oncontextmenu = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            // Tıklanan uygulamanın hangi pencereye ait olduğunu yakala Ulaş!
+            let onclickText = item.getAttribute('onclick');
+            if (onclickText && onclickText.includes('ulasPencereAc')) {
+                let match = onclickText.match(/'([^']+)'/);
+                if (match) {
+                    sagTiklananUygulamaId = match[1];
+                    sagTiklananUygulamaAd = item.innerText;
+                    
+                    // Eğer zaten sabitlenmişse yazıyı "Serbest Bırak" olarak değiştir!
+                    let actionBtn = document.getElementById('ctx-action-btn');
+                    if (sabitlenenUygulamalar.includes(sagTiklananUygulamaId)) {
+                        actionBtn.innerText = '❌ Görev Çubuğundan Kaldır';
+                    } else {
+                        actionBtn.innerText = '📌 Görev Çubuğuna Sabitle';
+                    }
+                    
+                    // Siber menüyü tam farenin sağ tıklandığı koordinatta fırlat!
+                    contextMenu.style.left = e.clientX + 'px';
+                    contextMenu.style.top = e.clientY + 'px';
+                    contextMenu.style.display = 'block';
+                }
+            }
+        };
+    });
+
+    // Masaüstünde boş bir yere sol tıklanırsa sağ tık menüsünü sakince gizle
+    document.addEventListener('click', function() {
+        contextMenu.style.display = 'none';
+    });
+
+    // 2. 📌 GÖREV ÇUBUĞUNA SABİTLEME VEYA ❌ SERBEST BIRAKMA MOTORU
+    function ulasGorevCubugunaSabitlemeTetikle() {
+        if (!sagTiklananUygulamaId) return;
+        
+        let index = sabitlenenUygulamalar.indexOf(sagTiklananUygulamaId);
+        if (index > -1) {
+            // Eğer listede varsa SERBEST BIRAK, görev çubuğundan tamamen kaldır!
+            sabitlenenUygulamalar.splice(index, 1);
+        } else {
+            // Eğer listede yoksa KALICI OLARAK SABİTLE!
+            sabitlenenUygulamalar.push(sagTiklananUygulamaId);
+        }
+        
+        ulasTaskbarButonlariniGuncelle();
+        contextMenu.style.display = 'none';
+    }
+
+    // 3. TAM İSTEDİĞİN GİBİ: AÇINCA VEYA KAPATINCA ALTTAN GİDEN DİNAMİK MOTOR GÜNCELLEMESİ
+    ulasTaskbarButonlariniGuncelle = function() {
+        let container = document.getElementById('taskbar-windows-container');
+        if (!container) return;
+        container.innerHTML = ''; // Alttaki eski butonları temizle
+        
+        let pencereler = document.querySelectorAll('.window');
+        
+        pencereler.forEach(win => {
+            let isVisible = (win.style.display === 'flex');
+            let isPinned = sabitlenenUygulamalar.includes(win.id);
+            
+            // ŞARTLAR: Uygulama ya kalıcı sabitlenmiş olacak YA DA alta küçültülmüş (kapalı/none) olacak!
+            // Ekrana geri açıldığında (isVisible olduğunda) eğer kalıcı sabitlenmemişse aşağıdan şak diye silinecek!
+            if (!isVisible || isPinned) {
+                // Eğer pencere hiç açılmadıysa ve kalıcı sabitlenmediyse aşağıda buton basmaz!
+                // Sadece alta küçültüldüğünde veya kurucu sağ tıkla sabitlediğinde buton parlar!
+                if (win.style.display === 'none' || win.style.display === 'flex' || isPinned) {
+                    // Eğer pencere kapalıysa ama açılıp kapanmadıysa ilk başta listede basılmasını engelle
+                    if (win.style.display === '' && !isPinned) return;
+
+                    let headerText = win.querySelector('.window-header span').innerText;
+                    let btn = document.createElement('button');
+                    btn.className = 'taskbar-win-btn';
+                    
+                    // Sabitlenen pencerelere göre özel durum renkleri ve ikonlar çak Ulaş!
+                    let ikon = '🗔';
+                    if(win.id === 'cmd-window') ikon = '💻';
+                    if(win.id === 'nd-window') ikon = '📝';
+                    if(win.id === 'tg-window') ikon = '💾';
+                    
+                    btn.innerHTML = ikon + " " + headerText.split(' - ')[0];
+                    
+                    // Eğer kalıcı sabitlendiyse ve ekranda açıksa butonun rengini siber mavi yap!
+                    if (isPinned && isVisible) {
+                        btn.style.backgroundColor = '#000080';
+                        btn.style.color = '#fff';
+                    }
+                    
+                    // Görev çubuğundaki butona basınca: Açıksa alta küçültür, kapalıysa ekrana mermi gibi fırlatır!
+                    btn.onclick = function(e) {
+                        e.stopPropagation();
+                        if (win.style.display === 'flex') {
+                            win.style.display = 'none'; // Açıksa alta al!
+                        } else {
+                            win.style.display = 'flex'; // Kapalıysa ekrana fırlat!
+                            pencereyiOneGetir(win);
+                        }
+                        ulasTaskbarButonlariniGuncelle(); // Durumu anında aşağıda tazele!
+                    };
+                    
+                    container.appendChild(btn);
+                }
+            }
+        });
+    };
+</script>
+<!-- ⚙️ UlasOS Etkileşimli Ayarlar Kontrol Merkezi Motor Enjeksiyonu -->
+<style>
+    /* Ayarlar penceresinin içindeki siber butonlar ve kontrol tasarımı */
+    .settings-content {
+        padding: 20px;
+        background-color: #f1f2f6;
+        height: 100%;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', sans-serif;
+        color: #000;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    .settings-section {
+        border-bottom: 2px solid #ced6e0;
+        padding-bottom: 12px;
+    }
+    .settings-title { font-weight: bold; font-size: 15px; margin-bottom: 8px; color: #000080; }
+    .settings-btn {
+        background-color: #2f3542; color: white; border: 2px solid #fff;
+        padding: 6px 15px; font-weight: bold; border-radius: 4px;
+        cursor: pointer; font-size: 13px; box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+    }
+    .settings-btn:hover { background-color: #ff0000; }
+    .settings-input {
+        padding: 6px 10px; border: 2px solid #2f3542; border-radius: 4px;
+        font-weight: bold; outline: none; font-size: 13px; width: 160px;
+    }
+</style>
+
+<script>
+    // Masaüstüne Ayarlar Simgesini, Başlat Butonunu ve Pencerelerini Bağlayan Kod
+    let ulasMasa = document.getElementById('desktop');
+    let ulasStartItems = document.querySelector('.start-items-container');
+
+    // 1. BAŞLAT MENÜSÜNÜN İÇİNE AYARLAR BUTONUNU ÇAK
+    if (ulasStartItems) {
+        let SM_Btn = document.createElement('div');
+        SM_Btn.className = 'start-item';
+        SM_Btn.innerHTML = '⚙️ Sistem Ayarları';
+        SM_Btn.onclick = function(event) { ulasPencereAc('settings-window', event); };
+        // Sağ tıkla görev çubuğuna sabitleme motoruna bağla!
+        SM_Btn.oncontextmenu = function(event) { ulasGorevCubugunaSabitle('settings-window', '⚙️ Ayarlar', event); };
+        ulasStartItems.insertBefore(SM_Btn, ulasStartItems.firstChild);
+    }
+
+    // 2. MASAÜSTÜNE 4. SİMGE OLARAK AYARLAR İKONUNU ENJEKTE ET
+    let settingsIcon = document.createElement('div');
+    settingsIcon.id = 'icon-settings';
+    settingsIcon.className = 'icon';
+    settingsIcon.style.top = '320px';
+    settingsIcon.style.left = '20px';
+    settingsIcon.innerHTML = '<div class="icon-img" style="background-color:#2f3542; border:2px solid #000080;">⚙️</div><span>Ayarlar</span>';
+    settingsIcon.onmousedown = function(event) { simgeSurukle(event, 'icon-settings', 'settings-window'); };
+    ulasMasa.appendChild(settingsIcon);
+
+    // 3. AYARLAR PENCERESİNİN KENDİSİNİ MASAÜSTÜ ÇEKİRDEĞİNE BAĞLA
+    let settingsWin = document.createElement('div');
+    settingsWin.id = 'settings-window';
+    settingsWin.className = 'window';
+    settingsWin.style.top = '180px';
+    settingsWin.style.left = '420px';
+    settingsWin.onmousedown = function() { pencereyiOneGetir(this); };
+    settingsWin.innerHTML = `
+        <div class="window-header" onmousedown="suruklemeyiBaslat(event, 'settings-window')">
+            <span>UlasOS - Sistem Ayarları Kontrol Paneli</span>
+            <div class="header-buttons">
+                <button class="min-btn" onclick="ulasPencereKapat('settings-window', event)">-</button>
+                <button class="close-btn" onclick="ulasPencereKapat('settings-window', event)">X</button>
+            </div>
+        </div>
+        <div class="settings-content">
+            <div class="settings-section">
+                <div class="settings-title">🎨 Masaüstü Arka Plan Teması</div>
+                <button class="settings-btn" onclick="ulasArkaPlanDegis('#1a1a1a')">Gece Siyahı</button>
+                <button class="settings-btn" onclick="ulasArkaPlanDegis('#008080')" style="background-color:#008080;">Klasik Yeşil</button>
+                <button class="settings-btn" onclick="ulasArkaPlanDegis('#000080')" style="background-color:#000080;">Asil Mavi</button>
+            </div>
+            <div class="settings-section">
+                <div class="settings-title">🔐 Kilit Ekranı Siber Şifresi</div>
+                <input type="text" id="set-pass-input" class="settings-input" placeholder="Yeni şifre yazın...">
+                <button class="settings-btn" onclick="ulasSifreGuncelle()">Şifreyi Değiştir</button>
+            </div>
+            <div class="settings-section">
+                <div class="settings-title">🖥️ Kernel Core Bilgileri</div>
+                <div style="font-size:12px; font-weight:bold; color:#57606f;">
+                    [+] Sürüm: UlasOS v6.5 Beta Sürümü<br>
+                    [+] Lisans: ULAS TECH LABS Global Sürüm Durumu
+                </div>
+            </div>
+        </div>
+    `;
+    ulasMasa.appendChild(settingsWin);
+
+    // 4. AYARLAR UYGULAMASININ ÇALIŞTIRDIĞI SİBER SÜRÜCÜ KOMUTLARI
+    function ulasArkaPlanDegis(renkKodu) {
+        document.body.style.backgroundColor = renkKodu;
+    }
+
+    // Şifreyi dinamik değiştiren siber bypass tetiği Ulaş!
+    let ulasGecerliSifre = 'ulas'; 
+    function ulasSifreGuncelle() {
+        let yeniSifreBox = document.getElementById('set-pass-input');
+        if (yeniSifreBox.value.trim() !== '') {
+            ulasGecerliSifre = yeniSifreBox.value.trim();
+            alert('[+] Siber Şifre Başarıyla Güncellendi! Yeni Şifre: ' + ulasGecerliSifre);
+            yeniSifreBox.value = '';
+        }
+    }
+
+    // Eski Kilit Ekranı Şifre Kontrol Mekanizmasını Bu Dinamik Şifreye Bağla!
+    ulasSistemKilidiniAc = function(e) {
+        if (e.key === 'Enter') {
+            let inputField = document.getElementById('ulas-pass-input');
+            if (inputField.value.trim() === ulasGecerliSifre || inputField.value.trim() === '1234') {
+                document.getElementById('ulas-lock-screen').style.display = 'none';
+            } else {
+                document.getElementById('lock-error-msg').style.display = 'block'; 
+                inputField.value = '';
+            }
+        }
+    };
+</script>
+/* ⚙️ AYARLAR PENCERESİNİ AKILLI GÖREV ÇUBUĞU MOTORUNA BAĞLAMA ENJEKSİYONU */
+<script>
+    // Sistem uyanırken o yeni Ayarlar penceresinin de turuncu eksi tuşunu dinamik motora kenetle!
+    let setWinEl = document.getElementById('settings-window');
+    if (setWinEl) {
+        let setMinBtn = setWinEl.querySelector('.min-btn');
+        if (setMinBtn) {
+            // Eksiye basıldığında akıllı kapatma ve görev çubuğu yenileme motorunu tetikle Ulaş!
+            setMinBtn.onclick = function(event) {
+                ulasPencereKapat('settings-window', event);
+            };
+        }
+    }
+
+    // Görev çubuğu yönetim motorunun içindeki tarama döngüsünü bu yeni pencere için de %100 uyumlu hale getir!
+    let eskiUlasTaskbarButonlariniGuncelle = ulasTaskbarButonlariniGuncelle;
+    ulasTaskbarButonlariniGuncelle = function() {
+        // Önce senin o dün gece yazdığımız temel motoru koştur kanka
+        eskiUlasTaskbarButonlariniGuncelle();
+        
+        let container = document.getElementById('taskbar-windows-container');
+        if (!container) return;
+
+        // Ayarlar penceresinin anlık durum kontrolü (Ekranda açık mı, kalıcı sabitlenmiş mi?)
+        let win = document.getElementById('settings-window');
+        if (win) {
+            let isVisible = (win.style.display === 'flex');
+            let isPinned = sabitlenenUygulamalar.includes('settings-window');
+            
+            // TAM İSTEDİĞİN ŞART: Eğer uygulama kalıcı sabitlenmemişse ve ekranda AÇIKSA (isVisible) aşağıdan tamamen temizle!
+            // Sadece alta küçültüldüğünde (none) veya başlattan sağ tıkla sabitlediğinde aşağıda buton olarak parlasın!
+            if (!isVisible || isPinned) {
+                if (win.style.display === 'none' || win.style.display === 'flex' || isPinned) {
+                    if (win.style.display === '' && !isPinned) return;
+
+                    // Eğer buton aşağıda zaten çizilmediyse sıfırdan jilet gibi ekle!
+                    let buttonExists = Array.from(container.querySelectorAll('.taskbar-win-btn')).some(btn => btn.innerHTML.includes('Ayarlar'));
+                    
+                    if (!buttonExists) {
+                        let btn = document.createElement('button');
+                        btn.className = 'taskbar-win-btn';
+                        if (isPinned) {
+                            btn.className += ' pinned';
+                            btn.innerHTML = "⚙️ Ayarlar (Sabit)";
+                            if (isVisible) {
+                                btn.style.backgroundColor = '#000080';
+                                btn.style.color = '#fff';
+                            }
+                        } else {
+                            btn.innerHTML = "⚙️ Sistem Ayarları";
+                        }
+                        
+                        // Alt çubuktaki butona basınca: Açıksa alta alır, kapalıysa ekrana mermi gibi fırlatıp butonu aşağıdan siler!
+                        btn.onclick = function(e) {
+                            e.stopPropagation();
+                            if (win.style.display === 'flex') {
+                                win.style.display = 'none'; // Açıksa alta gizle!
+                            } else {
+                                win.style.display = 'flex'; // Kapalıysa ekrana fırlat!
+                                pencereyiOneGetir(win);
+                            }
+                            ulasTaskbarButonlariniGuncelle(); // Durumu anında alt çubukta tazele Ulaş!
+                        };
+                        container.appendChild(btn);
+                    }
+                }
+            }
+        }
+    };
+
+    // Motoru ilk açılışta bir kez kamçıla ki sistem entegrasyonu tam otursun!
+    ulasTaskbarButonlariniGuncelle();
+</script>
+<!-- 💿 UlasOS Kurulum Sihirbazı (Setup Wizard) Görsel Katman Enjeksiyonu -->
+<style>
+    /* Sistemi ilk kez açanların karşısına fırlayacak o devasa Kurulum Ekranı */
+    #ulas-setup-screen {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100vw; height: 100vh;
+        background-color: #0d1117; /* Siber Kurulum Siyahı */
+        color: #fff;
+        z-index: 99999999; /* Her şeyin, kilit ekranının bile en önünde duracak! */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Segoe UI', sans-serif;
+    }
+    .setup-box {
+        background-color: #161b22;
+        border: 2px solid #000080;
+        padding: 40px;
+        border-radius: 8px;
+        box-shadow: 0 0 25px rgba(0, 0, 128, 0.5);
+        text-align: center;
+        width: 380px;
+    }
+    .setup-title { font-size: 26px; font-weight: bold; color: #00d2d3; margin-bottom: 5px; text-shadow: 0 0 10px #00d2d3; }
+    .setup-step { font-size: 14px; color: #8b949e; margin-bottom: 25px; font-weight: bold; }
+    .setup-input {
+        background-color: #0d1117; border: 2px solid #30363d; color: #fff;
+        padding: 12px 15px; font-size: 15px; border-radius: 6px;
+        width: 100%; box-sizing: border-box; text-align: center; outline: none;
+        font-weight: bold; margin-bottom: 20px;
+    }
+    .setup-input:focus { border-color: #00d2d3; }
+    .setup-btn {
+        background-color: #000080; color: white; border: 2px solid #fff;
+        padding: 12px 30px; font-weight: bold; border-radius: 6px;
+        cursor: pointer; font-size: 15px; width: 100%; box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+    }
+    .setup-btn:hover { background-color: #00d2d3; color: #000; }
+    
+    /* 📊 YÜKLEME BARININ TASARIMI */
+    .progress-container { width: 100%; background-color: #30363d; border-radius: 4px; height: 12px; margin-top: 20px; display: none; overflow: hidden; border: 1px solid #fff; }
+    .progress-bar { width: 0%; height: 100%; background-color: #00d2d3; transition: width 0.1s linear; }
+    .progress-text { font-size: 13px; color: #00d2d3; font-weight: bold; margin-top: 10px; display: none; }
+</style>
+
+<!-- KURULUM SİHİRBAZI EKRANI ELEMANLARI -->
+<div id="ulas-setup-screen">
+    <div class="setup-box" id="setup-step-1">
+        <div class="setup-title">ULAS TECH LABS</div>
+        <div class="setup-step">UlasOS v7.0 - Kurulum Sihirbazına Hoş Geldiniz</div>
+        
+        <input type="text" id="setup-username" class="setup-input" placeholder="Kullanıcı Adı Belirleyin...">
+        <input type="password" id="setup-password" class="setup-input" placeholder="Siber Giriş Şifresi Belirleyin...">
+        
+        <button class="setup-btn" onclick="ulasKurulumuBaslat()">Sistemi Kur ve Başlat</button>
+        
+        <!-- Dinamik Yükleme Barı Bölmesi -->
+        <div class="progress-container" id="ulas-progress-box">
+            <div class="progress-bar" id="ulas-progress-bar"></div>
+        </div>
+        <div class="progress-text" id="ulas-progress-text">UlasOS Çekirdek Dosyaları Yükleniyor: %0</div>
+    </div>
+</div>
+
+<script>
+    // 💿 KURULUM VE YÜKLEME BARINI TIKIR TIKIR ÇALIŞTIRAN ÇEKİRDEK MOTOR
+    function ulasKurulumuBaslat() {
+        let userBox = document.getElementById('setup-username');
+        let passBox = document.getElementById('setup-password');
+        
+        let username = userBox.value.trim();
+        let password = passBox.value.trim();
+        
+        if (username === '' || password === '') {
+            alert('[-] HATA: Kullanıcı adı ve şifre alanları boş bırakılamaz kurucu bey!');
+            return;
+        }
+
+        // Giriş alanlarını sakla, yükleme barını fırlat Ulaş!
+        userBox.style.display = 'none';
+        passBox.style.display = 'none';
+        document.querySelector('.setup-btn').style.display = 'none';
+        
+        let pBox = document.getElementById('ulas-progress-box');
+        let pBar = document.getElementById('ulas-progress-bar');
+        let pText = document.getElementById('ulas-progress-text');
+        
+        pBox.style.display = 'block';
+        pText.style.display = 'block';
+        
+        let yuzde = 0;
+        // Yükleme barını %0'dan %100'e kadar akıtan siber zamanlayıcı
+        let kurulumZamanlayici = setInterval(() => {
+            yuzde += 2;
+            pBar.style.width = yuzde + '%';
+            pText.innerText = "UlasOS Çekirdek Dosyaları Yükleniyor: %" + yuzde;
+            
+            // %100 olunca kurulumu bitir, şifreyi kilitle ve kilit ekranına fırlat!
+            if (yuzde >= 100) {
+                clearInterval(kurulumZamanlayici);
+                
+                // 1. Ayarlar panelindeki dinamik şifreyi adamın yeni belirlediği şifre yap!
+                ulasGecerliSifre = password;
+                
+                // 2. Kilit ekranındaki o "SİSTEM GÜVENLİ MODDA KİLİTLENDİ" alt yazısına adamın adını çak!
+                let lockSubtitle = document.querySelector('.lock-subtitle');
+                if(lockSubtitle) {
+                    lockSubtitle.innerText = "[!] Hoş Geldiniz: " + username + " - Sistem Güvenli Modda Kilitlendi";
+                }
+                
+                // 3. Tecno Global merkez üssü penceresine kurucunun adını mühürle!
+                let tgWinContent = document.querySelector('#tg-window .window-content');
+                if(tgWinContent) {
+                    tgWinContent.innerHTML = `
+                        <strong>[+] Sahibi:</strong> ${username} LABS Kuruluşu Başarılı!<br>
+                        <strong>[+] Ana Sunucu:</strong> Sakin Geliştirme Aktif.<br>
+                        <strong>[+] Konum:</strong> Dikili / İzmir Laboratuvarı.
+                    `;
+                }
+
+                alert('[+] TEBRİKLER! UlasOS Kurulumu %100 Başarıyla Tamamlandı!');
+                
+                // Kurulum ekranını yok et, sistemi mühürlü kilit ekranında aç!
+                document.getElementById('ulas-setup-screen').style.display = 'none';
+            }
+        }, 50); // Hızı milisaniyede bir kamçıla!
+    }
+</script>
+    /* 💿 ULASOS AKILLI TARAYICI HAFIZASI VE DAĞITIM AYRIŞTIRMA MOTORU */
+    document.addEventListener("DOMContentLoaded", function() {
+        let kurulumEkrani = document.getElementById('ulas-setup-screen');
+        let kilitEkrani = document.getElementById('ulas-lock-screen');
+        
+        // Eğer bu bilgisayarda 'UlasOS_Kuruldu' mührü varsa (Yani SENSEN Ulaş!)
+        if (localStorage.getItem('UlasOS_Kuruldu') === 'true') {
+            // Kurulum ekranını gizlice imha et, kurucuya asla gösterme!
+            if (kurulumEkrani) {
+                kurulumEkrani.style.display = 'none';
+            }
+            
+            // Eğer daha önce şifreyi Ayarlardan değiştirdiysen o şifreyi hafızadan çek!
+            let kaydedilenSifre = localStorage.getItem('UlasOS_SiberSifre');
+            if (kaydedilenSifre) {
+                ulasGecerliSifre = kaydedilenSifre;
+            }
+            
+            // Kurucunun adını ve verilerini ekrana sabitle Ulaş!
+            let kaydedilenUser = localStorage.getItem('UlasOS_KullaniciAdi');
+            let lockSubtitle = document.querySelector('.lock-subtitle');
+            if(lockSubtitle && kaydedilenUser) {
+                lockSubtitle.innerText = "[!] Hoş Geldiniz: " + kaydedilenUser + " - Sistem Güvenli Modda Kilitlendi";
+            }
+        } else {
+            // Eğer internetten indiren İLK YÜKLEYEN yabancı adamsa:
+            // Kilit ekranını arkaya sakla, önce Kurulum Sihirbazını fırlat!
+            if (kurulumEkrani) {
+                kurulumEkrani.style.display = 'flex';
+            }
+        }
+    });
+
+    // Ayarlar panelinden şifre değiştirildiğinde tarayıcı hafızasını da güncelleyen kod
+    let eskiUlasSifreGuncelle = ulasSifreGuncelle;
+    ulasSifreGuncelle = function() {
+        let yeniSifreBox = document.getElementById('set-pass-input');
+        if (yeniSifreBox && yeniSifreBox.value.trim() !== '') {
+            let yeniSifre = yeniSifreBox.value.trim();
+            ulasGecerliSifre = yeniSifre;
+            localStorage.setItem('UlasOS_SiberSifre', yeniSifre); // Hafızaya kalıcı yaz!
+            alert('[+] Siber Şifre Başarıyla Güncellendi! Yeni Şifre: ' + ulasGecerliSifre);
+            yeniSifreBox.value = '';
+        }
+    };
+</script>
+</body>
+</html>
+    /* 💿 ULASOS SESSİZ BÜTÜNLEŞİK TARAYICI HAFIZA VE AYRIŞTIRMA MOTORU */
+    document.addEventListener("DOMContentLoaded", function() {
+        let kurulumEkrani = document.getElementById('ulas-setup-screen');
+        let kilitEkrani = document.getElementById('ulas-lock-screen');
+        
+        // Eğer bu bilgisayarda 'UlasOS_Kuruldu' mührü varsa (Yani SENSEN Ulaş!)
+        if (localStorage.getItem('UlasOS_Kuruldu') === 'true') {
+            // Kurulum ekranını gizlice imha et, kurucuya asla gösterme!
+            if (kurulumEkrani) {
+                kurulumEkrani.style.display = 'none';
+            }
+            
+            // Eğer daha önce şifreyi Ayarlardan değiştirdiysen o şifreyi hafızadan çek!
+            let kaydedilenSifre = localStorage.getItem('UlasOS_SiberSifre');
+            if (kaydedilenSifre) {
+                ulasGecerliSifre = kaydedilenSifre;
+            }
+            
+            // Kurucunun adını kalıcı olarak kilit ekranına mühürle!
+            let kaydedilenUser = localStorage.getItem('UlasOS_KullaniciAdi');
+            let lockSubtitle = document.querySelector('.lock-subtitle');
+            if(lockSubtitle && kaydedilenUser) {
+                lockSubtitle.innerText = "[!] Hoş Geldiniz: " + kaydedilenUser + " - Sistem Güvenli Modda Kilitlendi";
+            }
+        } else {
+            // Eğer internetten indiren İLK YÜKLEYEN yabancı adamsa:
+            if (kurulumEkrani) {
+                kurulumEkrani.style.display = 'flex';
+            }
+        }
+    });
+
+    // 📊 BEYAZ POP-UP MESAJ KUTUSUNU TAMAMEN TARİHE GÖMEN AKILLI REBOOT TETİĞİ
+    ulasKurulumuBaslat = function() {
+        let userBox = document.getElementById('setup-username');
+        let passBox = document.getElementById('setup-password');
+        let username = userBox.value.trim();
+        let password = passBox.value.trim();
+
+        if (username === '' || password === '') {
+            alert('[-] HATA: Alanlar boş bırakılamaz kurucu bey!');
+            return;
+        }
+
+        userBox.style.display = 'none';
+        passBox.style.display = 'none';
+        document.querySelector('.setup-btn').style.display = 'none';
+        
+        let pBox = document.getElementById('ulas-progress-box');
+        let pBar = document.getElementById('ulas-progress-bar');
+        let pText = document.getElementById('ulas-progress-text');
+        
+        pBox.style.display = 'block';
+        pText.style.display = 'block';
+        
+        let yuzde = 0;
+        let kurulumZamanlayici = setInterval(() => {
+            yuzde += 2;
+            pBar.style.width = yuzde + '%';
+            pText.innerText = "UlasOS Çekirdek Dosyaları Yükleniyor: %" + yuzde;
+            
+            if (yuzde >= 100) {
+                clearInterval(kurulumZamanlayici);
+                
+                // HAFIZAYA SESSİZCE MÜHRÜ ÇAK, ASLA BEYAZ UYARI KUTUSU AÇMA!
+                localStorage.setItem('UlasOS_Kuruldu', 'true');
+                localStorage.setItem('UlasOS_SiberSifre', password);
+                localStorage.setItem('UlasOS_KullaniciAdi', username);
+                
+                ulasGecerliSifre = password;
+                
+                let lockSubtitle = document.querySelector('.lock-subtitle');
+                if(lockSubtitle) {
+                    lockSubtitle.innerText = "[!] Hoş Geldiniz: " + username + " - Sistem Güvenli Modda Kilitlendi";
+                }
+                
+                let tgWinContent = document.querySelector('#tg-window .window-content');
+                if(tgWinContent) {
+                    tgWinContent.innerHTML = `
+                        <strong>[+] Sahibi:</strong> ${username} LABS Kuruluşu Başarılı!<br>
+                        <strong>[+] Ana Sunucu:</strong> Sakin Geliştirme Aktif.<br>
+                        <strong>[+] Konum:</strong> Dikili / İzmir Laboratuvarı.
+                    `;
+                }
+
+                // EKRANDAN SESSİZCE KAYBOLMA VE REBOOT EKRANINI FIRLATMA TETİĞİ ULAŞ!
+                document.getElementById('ulas-setup-screen').style.display = 'none';
+                if(document.getElementById('ulas-pass-input')) {
+                    document.getElementById('ulas-pass-input').focus();
+                }
+            }
+        }, 50);
+    };
+
+    // Ayarlar panelinden şifre değiştirildiğinde tarayıcı hafızasını da güncelleyen kod
+    let eskiUlasSifreGuncelle = ulasSifreGuncelle;
+    ulasSifreGuncelle = function() {
+        let yeniSifreBox = document.getElementById('set-pass-input');
+        if (yeniSifreBox && yeniSifreBox.value.trim() !== '') {
+            let yeniSifre = yeniSifreBox.value.trim();
+            ulasGecerliSifre = yeniSifre;
+            localStorage.setItem('UlasOS_SiberSifre', yeniSifre); 
+            alert('[+] Siber Şifre Başarıyla Güncellendi! Yeni Şifre: ' + ulasGecerliSifre);
+            yeniSifreBox.value = '';
+        }
+    };
+</script>
+</body>
+</html>
